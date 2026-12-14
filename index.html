@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>代投项目 · 对内数据看板（框架版 v0.1）</title>
+<style>
+  :root{
+    --bg:#0b1020; --bg-2:#0e1529; --panel:#111a2e; --panel-2:#16223a;
+    --border:#243354; --border-soft:#1c2946;
+    --text:#e7eeff; --text-2:#b9c8e6; --muted:#8296bd; --faint:#5d7199;
+    --accent:#4f8cff; --accent-2:#7aa5ff; --accent-bg:rgba(79,140,255,.14);
+    --up:#ff5b6e; --down:#18c29c; --warn:#ffb43a; --danger:#ff6b6b;
+    --s1:#4f8cff; --s2:#ffb43a; --s3:#18c29c; --s4:#a77bff; --s5:#ff7ab6; --s6:#36c9d6;
+    --shadow:0 8px 28px rgba(0,0,0,.28); --radius:12px;
+    --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  }
+  html[data-theme="light"]{
+    --bg:#f4f7fc; --bg-2:#eef2f9; --panel:#ffffff; --panel-2:#f7f9fd;
+    --border:#dbe3f0; --border-soft:#e8edf5;
+    --text:#17233b; --text-2:#3c4c6b; --muted:#6b7c9d; --faint:#9aa8c2;
+    --accent:#2563eb; --accent-2:#1d4ed8; --accent-bg:rgba(37,99,235,.10);
+    --up:#e03149; --down:#0e9f7c; --warn:#d97706; --danger:#dc2626;
+    --s1:#2563eb; --s2:#f59e0b; --s3:#0e9f7c; --s4:#8b5cf6; --s5:#ec4899; --s6:#0891b2;
+    --shadow:0 8px 24px rgba(23,35,59,.08);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  button,select,input{font:inherit;color:inherit}
+  .wrap{max-width:1560px;margin:0 auto;padding:0 22px 60px}
+
+  /* ---------- top bar ---------- */
+  header.top{position:sticky;top:0;z-index:50;background:var(--bg-2);border-bottom:1px solid var(--border-soft)}
+  .top-inner{max-width:1560px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:11px;min-width:250px}
+  .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--s4));
+    display:grid;place-items:center;font-weight:800;color:#fff;letter-spacing:-.5px;font-size:15px}
+  .brand h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.2px}
+  .brand p{margin:1px 0 0;font-size:11px;color:var(--muted)}
+  .tabs{display:flex;gap:4px;flex-wrap:wrap}
+  .tab{padding:7px 13px;border-radius:8px;color:var(--muted);font-size:12.5px;cursor:pointer;white-space:nowrap;border:1px solid transparent}
+  .tab:hover{color:var(--text);background:var(--panel-2)}
+  .tab.active{color:var(--accent);background:var(--accent-bg);border-color:var(--border)}
+  .top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .badge{padding:5px 10px;border-radius:999px;font-size:11px;border:1px solid var(--border);background:var(--panel);color:var(--muted)}
+  .badge.warn{color:var(--warn);border-color:rgba(255,180,58,.35);background:rgba(255,180,58,.10)}
+  .btn{padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:var(--panel);cursor:pointer;font-size:12px;white-space:nowrap}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:var(--accent-2);color:#fff}
+  .btn.ghost{background:transparent}
+
+  /* ---------- notice ---------- */
+  .notice{margin-top:18px;border:1px solid rgba(255,180,58,.32);background:rgba(255,180,58,.07);
+    border-radius:var(--radius);padding:13px 16px;display:flex;gap:12px;align-items:flex-start}
+  .notice .dot{width:8px;height:8px;border-radius:50%;background:var(--warn);margin-top:6px;flex:0 0 auto;box-shadow:0 0 0 4px rgba(255,180,58,.12)}
+  .notice b{color:var(--warn);font-weight:700}
+  .notice p{margin:2px 0 0;color:var(--text-2);font-size:12.5px}
+  .notice code{font-family:var(--mono);font-size:11.5px;background:var(--panel);padding:1px 5px;border-radius:4px;color:var(--accent-2)}
+
+  /* ---------- filters ---------- */
+  .filters{margin-top:14px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:14px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;box-shadow:var(--shadow)}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:132px}
+  .field label{font-size:11px;color:var(--muted);letter-spacing:.3px}
+  select,input[type=text],input[type=date]{background:var(--bg);border:1px solid var(--border);border-radius:7px;
+    padding:7px 9px;font-size:12.5px;outline:none;min-height:34px}
+  select:focus,input:focus{border-color:var(--accent)}
+  .filter-actions{display:flex;gap:8px;margin-left:auto;align-items:center}
+  .demo-switch{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
+  .demo-switch input{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+  .demo-hint{color:var(--warn)}
+  /* 当前筛选状态条：让各筛选的生效结果可见 */
+  .viewbar{margin-top:10px;background:var(--panel-2);border:1px solid var(--border-soft);border-radius:9px;
+    padding:9px 13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11.5px}
+  .viewbar .vb-label{color:var(--muted);font-weight:600;margin-right:2px}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;
+    background:var(--panel);border:1px solid var(--border);color:var(--text-2)}
+  .chip b{color:var(--accent-2);font-weight:600}
+  .chip.active{border-color:var(--accent);background:var(--accent-bg)}
+  .viewbar .vb-note{margin-left:auto;color:var(--faint);font-size:11px}
+
+  /* ---------- section ---------- */
+  section{margin-top:26px;scroll-margin-top:76px}
+  .sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+  .sec-head h2{margin:0;font-size:16px;font-weight:700;letter-spacing:.2px}
+  .sec-head .n{font-family:var(--mono);font-size:11px;color:var(--faint)}
+  .sec-head p{margin:0;color:var(--muted);font-size:12px}
+
+  /* ---------- KPI ---------- */
+  .kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+  @media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:640px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:15px 16px 13px;min-height:112px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);opacity:.75}
+  .kpi:nth-child(3n+2)::before{background:var(--s3)} .kpi:nth-child(3n+3)::before{background:var(--s2)}
+  .kpi .k-label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .kpi .k-val{font-family:var(--mono);font-size:25px;font-weight:700;letter-spacing:-.8px;margin:8px 0 2px;line-height:1}
+  .kpi .k-val.empty{color:var(--faint)}
+  .kpi .k-unit{font-size:11px;color:var(--muted);font-family:inherit;font-weight:400;letter-spacing:0}
+  .kpi .k-sub{font-size:11px;color:var(--faint);margin-top:7px;display:flex;justify-content:space-between;gap:6px}
+  .kpi .k-tag{font-size:10px;padding:2px 6px;border-radius:5px;background:var(--panel-2);border:1px solid var(--border-soft);color:var(--muted)}
+  .kpi.demo .k-val{color:var(--text)}
+  .kpi .delta.up{color:var(--up)} .kpi .delta.down{color:var(--down)}
+
+  /* ---------- charts ---------- */
+  .chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .chart-grid .full{grid-column:1/-1}
+  @media(max-width:900px){.chart-grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:16px 18px;box-shadow:var(--shadow);min-width:0}
+  .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+  .card-head h3{margin:0;font-size:13.5px;font-weight:700}
+  .card-head .desc{color:var(--muted);font-size:11.5px;margin-top:3px}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
+  .chart-box{position:relative;width:100%;height:236px}
+  .chart-box.tall{height:278px}
+  .empty-chart{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:8px;color:var(--faint);text-align:center;pointer-events:none}
+  .empty-chart strong{font-size:13px;letter-spacing:1px;color:var(--muted)}
+  .empty-chart small{font-size:11px;font-family:var(--mono)}
+  svg.chart{display:block;width:100%;height:100%}
+  .grid-line{stroke:var(--border-soft);stroke-width:1}
+  .axis-txt{fill:var(--faint);font-size:9.5px;font-family:var(--mono)}
+  .bar{fill:var(--s1)} .bar2{fill:var(--s2)} .bar3{fill:var(--s3)} .bar4{fill:var(--s4)}
+  .ln{fill:none;stroke:var(--s5);stroke-width:1.8} .ln2{fill:none;stroke:var(--s6);stroke-width:1.8;stroke-dasharray:4 3}
+  .thr{stroke:var(--up);stroke-width:1;stroke-dasharray:3 3;opacity:.8}
+
+  /* funnel */
+  .funnel{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:4px}
+  @media(max-width:900px){.funnel{grid-template-columns:repeat(3,1fr)}}
+  .fstep{border:1px solid var(--border);background:var(--panel-2);border-radius:8px;padding:10px;text-align:center}
+  .fstep .fs-name{font-size:11px;color:var(--muted)}
+  .fstep .fs-val{font-family:var(--mono);font-size:16px;font-weight:700;margin-top:5px;color:var(--faint)}
+  .fstep .fs-rate{font-size:10.5px;color:var(--faint);margin-top:4px}
+  .fstep.core{border-left:3px solid var(--accent)}
+  .fstep.aux{background:var(--panel)}
+
+  /* ---------- tables ---------- */
+  .table-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .table-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--border-soft);flex-wrap:wrap}
+  .table-top h3{margin:0;font-size:13.5px;font-weight:700}
+  .table-top .note{font-size:11px;color:var(--muted)}
+  .table-tools{display:flex;gap:8px;align-items:center}
+  .table-tools input[type=text]{min-height:30px;padding:5px 9px;font-size:12px;width:170px}
+  .tbl-scroll{overflow:auto;max-height:330px}
+  table{border-collapse:collapse;width:100%;min-width:1180px;font-size:11.8px}
+  thead th{position:sticky;top:0;z-index:2;background:var(--panel-2);color:var(--muted);font-weight:600;
+    text-align:right;padding:9px 11px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:default}
+  thead th:first-child,thead th.l{text-align:left}
+  tbody td{padding:9px 11px;border-bottom:1px solid var(--border-soft);text-align:right;white-space:nowrap;color:var(--text-2)}
+  tbody td:first-child,tbody td.l{text-align:left}
+  tbody tr:hover td{background:var(--panel-2)}
+  td.mono{font-family:var(--mono)}
+  td.na{color:var(--faint)}
+  .pill{display:inline-block;padding:2px 7px;border-radius:5px;font-size:10.5px;border:1px solid var(--border);color:var(--muted);background:var(--panel-2)}
+  .pill.warn{color:var(--warn);border-color:rgba(255,180,58,.35)}
+  .pill.ok{color:var(--down);border-color:rgba(24,194,156,.3)}
+  .pill.bad{color:var(--up);border-color:rgba(255,91,110,.3)}
+  .tbl-foot{padding:9px 16px;border-top:1px solid var(--border-soft);display:flex;justify-content:space-between;color:var(--muted);font-size:11px;flex-wrap:wrap;gap:8px}
+
+  /* ---------- definitions ---------- */
+  .def-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(max-width:900px){.def-grid{grid-template-columns:1fr}}
+  details{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 15px}
+  summary{cursor:pointer;font-weight:600;font-size:12.5px;color:var(--text)}
+  details p,details ul{margin:10px 0 0;color:var(--text-2);font-size:12px}
+  details li{margin:5px 0}
+  .hard{color:var(--warn);font-weight:600}
+  footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--border-soft);color:var(--faint);font-size:11px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .toast{position:fixed;right:22px;bottom:22px;background:var(--panel);border:1px solid var(--accent);
+    color:var(--text);padding:11px 16px;border-radius:9px;font-size:12px;box-shadow:var(--shadow);
+    opacity:0;transform:translateY(10px);transition:.22s;pointer-events:none;z-index:99}
+  .toast.show{opacity:1;transform:none}
+  .watermark{position:fixed;inset:0;z-index:40;pointer-events:none;display:none;align-items:center;justify-content:center}
+  .watermark span{font-size:clamp(50px,12vw,160px);font-weight:900;color:var(--warn);opacity:.055;transform:rotate(-24deg);letter-spacing:8px;white-space:nowrap}
+  body.demo .watermark{display:flex}
+  @media print{header.top,.filters,.toast,.watermark,.table-tools{display:none!important}
+    body{background:#fff;color:#000}.card,.kpi,.table-card{box-shadow:none;border-color:#ccc}}
+</style>
+</head>
+<body>
+<div class="watermark"><span>示例数据 · 非真实投放</span></div>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">
+      <div class="logo">DT</div>
+      <div>
+        <h1>代投项目 · 对内数据看板</h1>
+        <p>内部经营监控 · 框架版 v0.1 · 口径以 IMA wiki《00-schema.md》为准</p>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <a class="tab active" href="#overview">经营总览</a>
+      <a class="tab" href="#media">媒体与代投</a>
+      <a class="tab" href="#settle">结算与对账</a>
+      <a class="tab" href="#defs">口径说明</a>
+    </nav>
+    <div class="top-actions">
+      <span class="badge warn" id="statusBadge">骨架版 · 链路待接入</span>
+      <button class="btn ghost" id="themeBtn" title="切换明暗主题">切换主题</button>
+      <button class="btn primary" id="exportAllBtn">导出全部 CSV</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="notice">
+    <div class="dot"></div>
+    <div>
+      <b>数据状态：无真实投放数据。</b>
+      <p>投放链路（<code>渠道归因</code> / <code>事件回传</code> / <code>数据拉取</code>）开发中，承诺节点未回填；对外面板仅 TTD-蓝标，权限待确认。本页是<b>驾驶舱骨架</b>——只搭口径、维度、阈值与图表位，所有指标默认显示「— / 待录入」，链路接通后按口径填数。<b class="hard">不以推测值冒充真实数据。</b>如需预览排版，请手动勾选下方「示例数据预览」，届时全屏水印与「示例」标签会明确标记。</p>
+    </div>
+  </div>
+
+  <div class="filters" id="filters">
+    <div class="field"><label>日期范围</label><select id="fRange"><option>近 7 日</option><option selected>近 30 日</option><option>本月至今</option><option>自定义</option></select></div>
+    <div class="field"><label>市场 / 地区</label><select id="fMarket"><option selected>全部</option><option>日本</option><option>韩国</option><option>东南亚</option><option>欧美</option></select></div>
+    <div class="field"><label>媒体</label><select id="fMedia"><option selected>全部</option><option>TTD</option><option>Meta</option><option>Google</option><option>TikTok</option><option>其他</option></select></div>
+    <div class="field"><label>代投主体</label><select id="fAgency"><option selected>全部</option><option>蓝标</option><option>钛动</option><option>脉皓</option><option>自营</option></select></div>
+    <div class="field"><label>收入口径</label><select id="fCaliber"><option selected>D7</option><option>D0</option><option>D0 + D7 双口径</option></select></div>
+    <div class="filter-actions">
+      <label class="demo-switch"><input type="checkbox" id="demoToggle" /> <span class="demo-hint">示例数据预览</span></label>
+      <button class="btn" id="resetBtn">重置</button>
+      <button class="btn primary" id="applyBtn">查询</button>
+    </div>
+  </div>
+
+  <div class="viewbar" id="viewbar"></div>
+
+  <!-- ============ 1. KPI ============ -->
+  <section id="overview">
+    <div class="sec-head"><span class="n">01</span><h2>核心指标</h2><p>按媒体 / 代投 / 负责人三维归集 · 单位见卡片 · 无数据时显示「—」</p></div>
+    <div class="kpi-grid" id="kpiGrid"></div>
+  </section>
+
+  <!-- ============ 2. charts ============ -->
+  <section id="media">
+    <div class="sec-head"><span class="n">02</span><h2>趋势与结构</h2><p>图表位骨架 · 横轴为日期（按筛选联动） · 阈值待设定（W5）</p></div>
+    <div class="chart-grid">
+      <div class="card full">
+        <div class="card-head">
+          <div><h3 id="c1title">消耗 / 达标率趋势（按日）</h3><div class="desc" id="c1desc">柱=当日消耗（按代投主体堆叠）；线=达标率（达标投放单元 / 在投单元）。左轴 USD，右轴 %。</div></div>
+          <div class="legend" id="c1legend"></div>
+        </div>
+        <div class="chart-box tall" id="c1"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div><h3 id="c2title">各代投主体消耗构成</h3><div class="desc" id="c2desc">按日堆叠 · 观察代投主体集中度与份额迁移。</div></div>
+          <div class="legend" id="c2legend"></div>
+        </div>
+        <div class="chart-box" id="c2"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div><h3>D0 / D7 ROI 趋势 + 达标线</h3><div class="desc">D0 ROI = D0 收入 / 消耗；D7 ROI = D7 收入 / 消耗；达标线待设定。</div></div>
+          <div class="legend"><span><i style="background:var(--s6)"></i>D0 ROI</span><span><i style="background:var(--s4)"></i>D7 ROI</span><span><i style="background:var(--up)"></i>达标线</span></div>
+        </div>
+        <div class="chart-box" id="c3"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div><h3>代投主体效率分布</h3><div class="desc">横轴 CPI（USD），纵轴 D7 ROI（倍）；点大小=消耗。观察「高消耗低 ROI」异常单元。</div></div>
+          <div class="legend"><span><i style="background:var(--s1)"></i>蓝标</span><span><i style="background:var(--s2)"></i>钛动</span><span><i style="background:var(--s3)"></i>脉皓</span><span><i style="background:var(--s4)"></i>自营</span></div>
+        </div>
+        <div class="chart-box" id="c4"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div><h3>服务费率与净利趋势（媒体 × 代投）</h3><div class="desc">柱=服务费（USD），线=净利（USD）；异常日标记待回传校验。服务费 5%–15% 待合同确认。</div></div>
+          <div class="legend"><span><i style="background:var(--s4)"></i>服务费</span><span><i style="background:var(--s3)"></i>净利</span></div>
+        </div>
+        <div class="chart-box" id="c5"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="card-head"><div><h3>核心路径转化漏斗</h3><div class="desc">点击率 → CPI → 归因数 → 播放率 → 收银台拉起率 → 付费率；短剧投放主链路，口径与归集待链路接通后计算。</div></div></div>
+      <div class="funnel" id="funnel"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="card-head"><div><h3>辅助用户行为指标</h3><div class="desc">播放 / 收银台 / 付费的频次与深度指标，辅助解释核心路径的转化率差异；当前无真实数据。</div></div></div>
+      <div class="funnel" id="auxMetrics"></div>
+    </div>
+  </section>
+
+  <!-- ============ 3. tables ============ -->
+  <section id="settle">
+    <div class="sec-head"><span class="n">03</span><h2>明细与对账</h2><p>表格位骨架 · 表头按口径预置 · 支持搜索与 CSV 导出</p></div>
+
+    <div class="table-card" style="margin-bottom:14px">
+      <div class="table-top">
+        <div><h3>投放明细（日 × 媒体 × 代投）</h3><div class="note">口径：消耗 / 安装 / 收入按归因窗口内归集；币种以系统原值为准，未换算时标注。</div></div>
+        <div class="table-tools"><input type="text" placeholder="搜索媒体 / 代投主体" data-search="t1" /><button class="btn" data-export="t1">导出 CSV</button></div>
+      </div>
+      <div class="tbl-scroll"><table id="t1"><thead><tr>
+        <th class="l">日期</th><th class="l">媒体</th><th class="l">代投主体</th>
+        <th>消耗 USD</th><th>安装</th><th>CPI USD</th><th>D0 收入</th><th>D7 收入</th>
+        <th>D0 ROI</th><th>D7 ROI</th><th>达标</th><th>服务费</th><th>净利</th>
+      </tr></thead><tbody></tbody></table></div>
+      <div class="tbl-foot"><span id="t1info"></span><span>横向滚动查看全部字段 · 无数据时显示「—」</span></div>
+    </div>
+
+    <div class="table-card" style="margin-bottom:14px">
+      <div class="table-top">
+        <div><h3>代投主体结算汇总（按日 × 代投）</h3><div class="note">口径：服务费 5%–15%（待合同确认）；返点 / 账期按合同条款；应付 = 消耗基数 × 服务费率 − 返点。</div></div>
+        <div class="table-tools"><input type="text" placeholder="搜索代投主体" data-search="t2" /><button class="btn" data-export="t2">导出 CSV</button></div>
+      </div>
+      <div class="tbl-scroll"><table id="t2"><thead><tr>
+        <th class="l">日期</th><th class="l">代投主体</th><th class="l">媒体</th><th>消耗基数</th><th>服务费率</th>
+        <th>服务费</th><th>返点</th><th>应付</th><th>已结</th><th>未结</th><th class="l">账期</th><th>结算状态</th>
+      </tr></thead><tbody></tbody></table></div>
+      <div class="tbl-foot"><span id="t2info"></span><span>合同与结算条款由椰奶统一收口</span></div>
+    </div>
+
+    <div class="table-card" style="margin-bottom:14px">
+      <div class="table-top">
+        <div><h3>剧单 × 媒体表现（ROI 排名）</h3><div class="note">口径：可投放剧单需完成语种 / 题材 / 集数 / 分级；本地化合规禁机翻（飞星）；素材规格 9:16 / 1:1 / 16:9。</div></div>
+        <div class="table-tools"><input type="text" placeholder="搜索剧单 / 语种" data-search="t3" /><button class="btn" data-export="t3">导出 CSV</button></div>
+      </div>
+      <div class="tbl-scroll"><table id="t3"><thead><tr>
+        <th class="l">日期</th><th class="l">剧单 ID</th><th class="l">剧名</th><th class="l">语种</th><th class="l">媒体</th>
+        <th>消耗</th><th>安装</th><th>CPI</th><th>D0 ROI</th><th>D7 ROI</th><th>达标</th><th class="l">负责人</th>
+      </tr></thead><tbody></tbody></table></div>
+      <div class="tbl-foot"><span id="t3info"></span><span>剧单与素材清单由飞星 / 大炮维护</span></div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-top">
+        <div><h3>归因与回传对账</h3><div class="note">口径：MMP 安装数 vs 回传安装数；归因窗口按渠道配置；差异阈值与告警规则待定义（幽兰 / 优乐美 / 朝彻 / 椰奶）。</div></div>
+        <div class="table-tools"><input type="text" placeholder="搜索渠道 / 负责人" data-search="t4" /><button class="btn" data-export="t4">导出 CSV</button></div>
+      </div>
+      <div class="tbl-scroll"><table id="t4"><thead><tr>
+        <th class="l">日期</th><th class="l">媒体 / 渠道</th><th class="l">归因窗口</th><th>回传安装</th><th>MMP 安装</th>
+        <th>Diff</th><th>回传率</th><th>覆盖率</th><th class="l">负责人</th><th>状态</th>
+      </tr></thead><tbody></tbody></table></div>
+      <div class="tbl-foot"><span id="t4info"></span><span>归因 / 回传 / 数据拉取节点 12-10 应给，截至 12-11 未回填</span></div>
+    </div>
+  </section>
+
+  <!-- ============ 4. definitions ============ -->
+  <section id="defs">
+    <div class="sec-head"><span class="n">04</span><h2>口径与规则</h2><p>摘自 IMA 知识库「代投项目」《00-schema.md》v1.0 · 最终以 wiki 源文件为准</p></div>
+    <div class="def-grid">
+      <details open><summary>规模与效率指标</summary>
+        <ul>
+          <li><b>总消耗</b>：USD，按媒体 / 代投 / 负责人三维归集。</li>
+          <li><b>总安装</b>：次，归因窗口内安装数。</li>
+          <li><b>CPI</b>：USD = 消耗 / 安装。</li>
+          <li><b>D0 ROI</b>：倍 = D0 收入 / 消耗；<b>D7 ROI</b>：倍 = D7 收入 / 消耗。</li>
+          <li><b>达标率</b>：% = 达标投放单元 / 在投单元；计算逻辑见 C14 / C15（椰奶 / 北冕）。</li>
+        </ul>
+      </details>
+      <details open><summary>经营结果指标</summary>
+        <ul>
+          <li><b>D0 收入</b>：安装后当日变现收入；<b>D7 收入</b>：安装后 7 日累计变现收入。</li>
+          <li><b>净利</b>：USD = 收入 − 消耗 − 服务费。</li>
+          <li><b>服务费</b>：USD，代投服务费 5%–15%（待合同确认）。</li>
+          <li><b>在投媒体 / 在投代投</b>：个 / 家，有真实消耗的媒体 / 代投主体数。</li>
+        </ul>
+      </details>
+      <details><summary>硬约束（不可违反）</summary>
+        <ul>
+          <li class="hard">营收口径以 IMA W5 台账为准；未录入一律显示「待录入」，禁止编造或推算。</li>
+          <li class="hard">币种以系统原值为准，未做换算时须标注。</li>
+          <li class="hard">媒体规模 / 受众数据来自资源池公开来源，事实与推测已分标，不可直接横向比较。</li>
+          <li>投放方式：需代理 + 大客户 = 代投承接对象；高 / 中高适合度优先小额测试。</li>
+        </ul>
+      </details>
+      <details><summary>项目阶段与数据来源</summary>
+        <ul>
+          <li>一期 = 链路跑通；二期 = 跑正后扩编招人。</li>
+          <li>数据真源：IMA 知识库「代投项目」<code>ima_kb_HYjorDud</code>；raw/ 只增不改，wiki/ 为源，out/ 为只读视图。</li>
+          <li>本页为驾驶舱骨架：所有「—」待链路接通后按口径填数；工作台上的诉求回到 wiki 源文件修改后重新生成。</li>
+          <li>风险待确认：归因 / 回传 / 数据拉取节点、念鱼权限归属、数分临时承接负责人、对内面板范围与上线时间。</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <footer>
+    <span>代投项目 · 对内数据看板 · 框架版 v0.1（2026-12-14）</span>
+    <span>唯一真源：IMA 知识库「代投项目」· 本文件为 out/ 只读视图 · 修改请回 wiki 源文件</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s,r){return (r||document).querySelector(s)};
+  var $$ = function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  var DASH = "—";
+
+  var KPI = [
+    {label:"总消耗",unit:"USD · 三维归集",key:"spend"},
+    {label:"总安装",unit:"次 · 归因窗口内",key:"installs"},
+    {label:"CPI",unit:"USD · 消耗/安装",key:"cpi"},
+    {label:"D0 ROI",unit:"倍 · D0收入/消耗",key:"d0roi"},
+    {label:"D7 ROI",unit:"倍 · D7收入/消耗",key:"d7roi"},
+    {label:"达标率",unit:"% · 达标单元/在投单元",key:"pass"},
+    {label:"D0 收入",unit:"USD · 安装当日变现",key:"d0rev"},
+    {label:"D7 收入",unit:"USD · 7日累计变现",key:"d7rev"},
+    {label:"净利",unit:"USD · 收入−消耗−服务费",key:"profit"},
+    {label:"服务费",unit:"USD · 5%–15% 待确认",key:"fee"},
+    {label:"在投媒体",unit:"个 · 有真实消耗",key:"media"},
+    {label:"在投代投",unit:"家 · 有真实消耗",key:"agency"}
+  ];
+  var demoVals = {spend:"$128,430",installs:"18,204",cpi:"$7.05",d0roi:"0.62x",d7roi:"1.18x",pass:"41.7%",
+    d0rev:"$79,624",d7rev:"$151,548",profit:"-$9,820",fee:"$12,843",media:"6",agency:"3"};
+
+  function renderKPI(){
+    var html = KPI.map(function(k){
+      var demo = document.body.classList.contains("demo");
+      var v = demo ? demoVals[k.key] : DASH;
+      var neg = demo && k.key==="profit";
+      return '<div class="kpi'+(demo?" demo":"")+'">'+
+        '<div class="k-label">'+k.label+'</div>'+
+        '<div class="k-val'+(demo?"":" empty")+'">'+v+'</div>'+
+        '<div class="k-unit">'+k.unit+'</div>'+
+        '<div class="k-sub"><span class="'+(neg?"delta down":"")+'">'+(demo&&k.key==="d7roi"?"示例 · 环比 +0.07x":demo&&neg?"示例 · 未跑正":"待录入")+'</span><span class="k-tag">'+(demo?"示例":"SKELETON")+'</span></div>'+
+      '</div>';
+    }).join("");
+    $("#kpiGrid").innerHTML = html;
+  }
+
+  function emptyChart(el,title){
+    el.innerHTML = '<svg class="chart" viewBox="0 0 600 240" preserveAspectRatio="none">'+
+      '<line class="grid-line" x1="46" y1="20" x2="590" y2="20"/>'+
+      '<line class="grid-line" x1="46" y1="70" x2="590" y2="70"/>'+
+      '<line class="grid-line" x1="46" y1="120" x2="590" y2="120"/>'+
+      '<line class="grid-line" x1="46" y1="170" x2="590" y2="170"/>'+
+      '<line class="grid-line" x1="46" y1="220" x2="590" y2="220"/>'+
+      '<line class="grid-line" x1="46" y1="20" x2="46" y2="220"/>'+
+      '<text class="axis-txt" x="8" y="24">MAX</text><text class="axis-txt" x="12" y="224">0</text>'+
+      '</svg><div class="empty-chart"><strong>等待数据接入</strong><small>NO DATA · SKELETON</small><small>'+title+'</small></div>';
+  }
+
+  function demoBars(el,kind){
+    var W=600,H=240,x0=46,y0=220, n=26, bw=(W-x0-14)/n;
+    var s='<svg class="chart" viewBox="0 0 600 240" preserveAspectRatio="none">';
+    for(var gy=20;gy<=220;gy+=50) s+='<line class="grid-line" x1="46" y1="'+gy+'" x2="590" y2="'+gy+'"/>';
+    s+='<line class="grid-line" x1="46" y1="20" x2="46" y2="220"/>';
+    var pts=[], pts2=[];
+    for(var i=0;i<n;i++){
+      var seed=(i*37+11)%97/97;
+      var h1=40+seed*140, h2=18+((i*53+7)%89)/89*70;
+      var x=x0+4+i*bw;
+      if(kind==="c1"||kind==="c2"){
+        s+='<rect class="bar" x="'+x.toFixed(1)+'" y="'+(y0-h1).toFixed(1)+'" width="'+(bw*0.62).toFixed(1)+'" height="'+h1.toFixed(1)+'"/>';
+        if(kind==="c2") s+='<rect class="bar2" x="'+(x+bw*0.62).toFixed(1)+'" y="'+(y0-h2).toFixed(1)+'" width="'+(bw*0.3).toFixed(1)+'" height="'+h2.toFixed(1)+'"/>';
+        // c1 折线=达标率(%)，映射到右轴 0–100%（画布 y: 20=100% → 220=0%）；c2 不画折线
+        if(kind==="c1"){
+          var rate=28+((i*23+17)%50); // 示例达标率 28%–77%
+          pts.push([x+bw/2,y0-(rate/100)*200]);
+        }
+      }else if(kind==="c5"){
+        s+='<rect class="bar4" x="'+x.toFixed(1)+'" y="'+(y0-h1*0.8).toFixed(1)+'" width="'+(bw*0.6).toFixed(1)+'" height="'+(h1*0.8).toFixed(1)+'"/>';
+        pts.push([x+bw/2,y0-h1*0.5]); pts2.push([x+bw/2,y0-h2*1.4]);
+      }else{
+        pts.push([x+bw/2,y0-h1]); pts2.push([x+bw/2,y0-h2]);
+      }
+    }
+    function poly(a,cls){s+='<polyline class="'+cls+'" points="'+a.map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" ")+'"/>'}
+    if(kind==="c3"){s+='<line class="thr" x1="46" y1="110" x2="590" y2="110"/>'; poly(pts,"ln2"); poly(pts2,"ln")}
+    else if(kind==="c1"){poly(pts,"ln")}
+    else if(kind==="c5"){poly(pts2,"ln")}
+    else if(kind==="c4"){
+      var cols=["var(--s1)","var(--s2)","var(--s3)","var(--s4)"];
+      for(var g=0;g<4;g++) for(var j=0;j<5;j++){
+        var cx=90+g*130+((j*29)%60), cy=45+((g*47+j*61)%150), r=4+((j*13+g*7)%12);
+        s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+cols[g]+'" opacity=".7"/>';
+      }
+      s+='<text class="axis-txt" x="46" y="234">CPI →</text><text class="axis-txt" x="530" y="20">ROI ↑</text>';
+    }
+    if(kind==="c1") s+='<text class="axis-txt" x="548" y="24">100%</text><text class="axis-txt" x="552" y="224">0%</text>';
+    s+='<text class="axis-txt" x="46" y="234">D-30</text><text class="axis-txt" x="540" y="234">TODAY</text></svg>';
+    el.innerHTML=s;
+  }
+
+  var FILTER_IDS=["fRange","fMarket","fMedia","fAgency","fCaliber"];
+  var DEFAULT_SEL={fRange:1,fMarket:0,fMedia:0,fAgency:0,fCaliber:0};
+  var SERIES_COLORS=["--s1","--s2","--s3","--s4"];
+  var AGENCIES=["蓝标","钛动","脉皓","自营"];
+  function legendHtml(items){
+    return items.map(function(it,i){
+      return '<span><i style="background:var('+SERIES_COLORS[i%SERIES_COLORS.length]+')"></i>'+it+'</span>';
+    }).join("");
+  }
+  function filterSummary(){
+    return "口径="+$("#fCaliber").value+" · 日期="+$("#fRange").value;
+  }
+  // 图例固定为代投主体口径；状态条只展示实际存在的筛选条件
+  function renderFilterState(){
+    var chips=FILTER_IDS.map(function(id){
+      var el=document.getElementById(id), label=el.parentNode.querySelector("label").textContent;
+      return '<span class="chip">'+label+' <b>'+el.value+'</b></span>';
+    }).join("");
+    $("#viewbar").innerHTML='<span class="vb-label">当前筛选</span>'+chips+
+      '<span class="vb-note">骨架态：筛选只切换展示视角，不生成指标数值</span>';
+    $("#c1desc").textContent="柱=当日消耗（按代投主体堆叠）；线=达标率（达标投放单元 / 在投单元）。左轴 USD，右轴 %。";
+    $("#c1legend").innerHTML=legendHtml(AGENCIES.slice(0,3).map(function(s){return "消耗-"+s}))
+      +'<span><i style="background:var(--s5)"></i>达标率</span>';
+    $("#c2title").textContent="各代投主体消耗构成";
+    $("#c2desc").textContent="按日堆叠 · 观察代投主体集中度与份额迁移。";
+    $("#c2legend").innerHTML=legendHtml(AGENCIES);
+  }
+  function renderCharts(){
+    ["c1","c2","c3","c4","c5"].forEach(function(id){
+      var el=document.getElementById(id);
+      if(document.body.classList.contains("demo")) demoBars(el,id);
+      else emptyChart(el,filterSummary()+" · 阈值待设定");
+    });
+    var demoMode=document.body.classList.contains("demo");
+    function renderSteps(elId,steps,cls){
+      $(elId).innerHTML=steps.map(function(st){
+        return '<div class="fstep '+cls+'"><div class="fs-name">'+st[0]+'</div>'+
+          '<div class="fs-val'+(demoMode?"":" empty")+'">'+(demoMode?st[1]:DASH)+'</div>'+
+          '<div class="fs-rate">'+(demoMode?"示例 · "+st[2]:st[2])+'</div></div>';
+      }).join("");
+    }
+    // 核心路径：率/成本/数量混合，示例值仅为预览排版，默认骨架态显示「—」
+    renderSteps("#funnel",[
+      ["点击率","3.8%","CTR 待算"],["CPI","$7.05","消耗/安装"],["归因数","18,204","归因窗口内"],
+      ["播放率","62.4%","播放/归因"],["收银台拉起率","18.7%","拉起/播放"],["付费率","6.2%","付费/归因"]
+    ],"core");
+    renderSteps("#auxMetrics",[
+      ["播放时长","12.4 分","人均待算"],["播放剧数","2.8 部","人均待算"],["播放集数","14.6 集","人均待算"],
+      ["收银台拉起次数","3,402 次","累计待算"],["付费次数","1,130 次","累计待算"],["件均","$8.69","付费平均价格待算"]
+    ],"aux");
+  }
+
+  // 列顺序与 each <thead> 严格一一对应；demo 行显式给全，避免列错位
+  var tableDefs={
+    t1:{left:3, demo:[
+      ["2026-12-13","TTD","蓝标","$4,280","612","$6.99","$2,540","$4,930","0.59x","1.15x","达标","$428","$1,022"],
+      ["2026-12-12","Meta","钛动","$3,910","580","$6.74","$2,180","$4,290","0.56x","1.10x","未达标","$391","$988"],
+      ["2026-12-11","Google","脉皓","$2,460","410","$6.00","$1,590","$3,070","0.65x","1.25x","达标","$246","$364"],
+      ["2026-12-10","TTD","蓝标","$4,020","590","$6.81","$2,310","$4,610","0.57x","1.15x","达标","$402","$1,188"],
+      ["2026-12-09","TikTok","自营","$1,880","320","$5.88","$1,020","$2,110","0.54x","1.12x","未达标","$0","$230"],
+      ["2026-12-08","Meta","蓝标","$3,540","505","$7.01","$2,090","$4,050","0.59x","1.14x","达标","$354","$1,156"]
+    ]},
+    t2:{left:3, demo:[
+      ["2026-12-13","蓝标","TTD","$42,800","8%","$3,424","$0","$3,424","$0","$3,424","月结 30 天","未结"],
+      ["2026-12-12","钛动","Meta","$31,200","10%","$3,120","$312","$2,808","$2,808","$0","月结 30 天","已结"],
+      ["2026-12-11","脉皓","Google","$24,600","8%","$1,968","$0","$1,968","$0","$1,968","月结 30 天","未结"],
+      ["2026-12-10","蓝标","TTD","$40,200","8%","$3,216","$0","$3,216","$3,216","$0","月结 30 天","已结"],
+      ["2026-12-09","自营","TikTok","$18,800","—","$0","$0","$0","$0","$0","—","无需结算"],
+      ["2026-12-08","蓝标","Meta","$35,400","8%","$2,832","$280","$2,552","$2,552","$0","月结 30 天","已结"]
+    ]},
+    t3:{left:4, demo:[
+      ["2026-12-13","D-0107","《失落的星》","日语","TTD","$4,280","612","$6.99","0.59x","1.15x","达标","飞星"],
+      ["2026-12-12","D-0112","《午夜回声》","韩语","Meta","$3,910","580","$6.74","0.56x","1.10x","未达标","飞星"],
+      ["2026-12-11","D-0098","《海风来信》","泰语","Google","$2,460","410","$6.00","0.65x","1.25x","达标","飞星"],
+      ["2026-12-10","D-0107","《失落的星》","日语","TTD","$4,020","590","$6.81","0.57x","1.15x","达标","飞星"],
+      ["2026-12-09","D-0120","《最后一行》","英语","TikTok","$1,880","320","$5.88","0.54x","1.12x","未达标","飞星"],
+      ["2026-12-08","D-0112","《午夜回声》","韩语","Meta","$3,540","505","$7.01","0.59x","1.14x","达标","飞星"]
+    ]},
+    t4:{left:3, demo:[
+      ["2026-12-13","TTD / Android","D7","1,204","1,238","-34","97.3%","98.1%","幽兰","待校验"],
+      ["2026-12-12","Meta / iOS","D7","980","986","-6","99.4%","99.0%","优乐美","通过"],
+      ["2026-12-11","Google / Android","D7","1,310","1,302","+8","100.6%","99.2%","朝彻","通过"],
+      ["2026-12-10","TTD / iOS","D7","760","812","-52","93.6%","97.8%","幽兰","待校验"],
+      ["2026-12-09","TikTok / Android","D7","540","560","-20","96.4%","96.0%","朝彻","通过"],
+      ["2026-12-08","Meta / Android","D7","1,020","1,024","-4","99.6%","98.7%","优乐美","通过"]
+    ]}
+  };
+  function makeRow(id,values,demo){
+    var def=tableDefs[id], n=document.querySelectorAll("#"+id+" thead th").length;
+    var out=[];
+    for(var i=0;i<n;i++){
+      var v=demo?(values[i]!==undefined?values[i]:"—"):DASH;
+      var cls=(i<def.left?"l ":"")+(!demo||v==="—"?"na ":"")+"mono";
+      if(v==="达标") v='<span class="pill ok">达标</span>';
+      else if(v==="未达标") v='<span class="pill bad">未达标</span>';
+      else if(v==="待校验") v='<span class="pill warn">待校验</span>';
+      else if(v==="通过") v='<span class="pill ok">通过</span>';
+      out.push('<td class="'+cls+'">'+v+'</td>');
+    }
+    return "<tr>"+out.join("")+"</tr>";
+  }
+  function renderTables(){
+    Object.keys(tableDefs).forEach(function(id){
+      var tb=document.getElementById(id).querySelector("tbody"), demo=document.body.classList.contains("demo");
+      var rows=tableDefs[id].demo;
+      tb.innerHTML=demo?rows.map(function(r){return makeRow(id,r,true)}).join(""):makeRow(id,[],false);
+      document.getElementById(id+"info").textContent=(demo?"示例数据 · "+rows.length+" 行 · ":"骨架态 · 1 行占位 · ")+"待链路接通后填充真实数据";
+    });
+  }
+
+  function allRender(){renderKPI();renderCharts();renderTables()}
+
+  function toast(msg){var t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove("show")},2400)}
+
+  $("#demoToggle").addEventListener("change",function(e){
+    document.body.classList.toggle("demo",e.target.checked);
+    $("#statusBadge").textContent=e.target.checked?"示例预览 · 非真实数据":"骨架版 · 链路待接入";
+    allRender();
+    toast(e.target.checked?"已开启示例数据预览（全屏水印已显示）":"已关闭示例数据，恢复骨架态");
+  });
+  $("#themeBtn").addEventListener("click",function(){
+    var h=document.documentElement;
+    h.setAttribute("data-theme",h.getAttribute("data-theme")==="dark"?"light":"dark");
+    toast("已切换主题");
+  });
+  FILTER_IDS.forEach(function(id){
+    document.getElementById(id).addEventListener("change",function(){renderFilterState();renderCharts()});
+  });
+  $("#applyBtn").addEventListener("click",function(){
+    renderFilterState();renderCharts();
+    toast("视图已刷新："+filterSummary()+"（骨架态，数值仍为「—」）");
+  });
+  $("#resetBtn").addEventListener("click",function(){
+    FILTER_IDS.forEach(function(id){document.getElementById(id).selectedIndex=DEFAULT_SEL[id]});
+    renderFilterState();renderCharts();
+    toast("筛选已重置为默认视图");
+  });
+  $$("[data-search]").forEach(function(inp){
+    inp.addEventListener("input",function(){
+      var q=inp.value.trim().toLowerCase(), id=inp.getAttribute("data-search");
+      $$("#"+id+" tbody tr").forEach(function(tr){tr.style.display=tr.textContent.toLowerCase().indexOf(q)>=0?"":"none"});
+    });
+  });
+  function csv(id){
+    var table=document.getElementById(id), lines=[];
+    $$("thead tr",table).forEach(function(tr){lines.push($$("th",tr).map(function(th){return '"'+th.textContent.trim()+'"'}).join(","))});
+    $$("tbody tr",table).forEach(function(tr){if(tr.style.display==="none")return;
+      lines.push($$("td",tr).map(function(td){return '"'+td.textContent.trim().replace(/"/g,'""')+'"'}).join(","))});
+    return "\ufeff"+lines.join("\r\n");
+  }
+  function download(name,text){
+    var b=new Blob([text],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(b),a=document.createElement("a");
+    a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u)},500);
+  }
+  $$("[data-export]").forEach(function(btn){btn.addEventListener("click",function(){
+    var id=btn.getAttribute("data-export");download("代投看板_"+id+"_"+new Date().toISOString().slice(0,10)+".csv",csv(id));toast(id.toUpperCase()+" 已导出");
+  })});
+  $("#exportAllBtn").addEventListener("click",function(){
+    ["t1","t2","t3","t4"].forEach(function(id,i){setTimeout(function(){download("代投看板_"+id+"_"+new Date().toISOString().slice(0,10)+".csv",csv(id))},i*220)});
+    toast("4 张明细表正在导出");
+  });
+  $$("#tabs .tab").forEach(function(a){a.addEventListener("click",function(){
+    $$("#tabs .tab").forEach(function(x){x.classList.remove("active")});a.classList.add("active");
+  })});
+
+  renderFilterState();
+  allRender();
+})();
+</script>
+</body>
+</html>
