@@ -135,7 +135,9 @@
 
   /* funnel */
   .funnel{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:4px}
-  @media(max-width:900px){.funnel{grid-template-columns:repeat(3,1fr)}}
+  .funnel.aux-grid{grid-template-columns:repeat(8,1fr)}
+  @media(max-width:900px){.funnel{grid-template-columns:repeat(3,1fr)}.funnel.aux-grid{grid-template-columns:repeat(4,1fr)}}
+  @media(max-width:640px){.funnel.aux-grid{grid-template-columns:repeat(2,1fr)}}
   .fstep{border:1px solid var(--border);background:var(--panel-2);border-radius:8px;padding:10px;text-align:center}
   .fstep .fs-name{font-size:11px;color:var(--muted)}
   .fstep .fs-val{font-family:var(--mono);font-size:16px;font-weight:700;margin-top:5px;color:var(--faint)}
@@ -290,8 +292,8 @@
     </div>
 
     <div class="card" style="margin-top:14px">
-      <div class="card-head"><div><h3>辅助用户行为指标</h3><div class="desc">播放 / 收银台 / 付费的频次与深度指标，以及 ARPU，辅助解释核心路径的转化率差异；当前无真实数据。</div></div></div>
-      <div class="funnel" id="auxMetrics"></div>
+      <div class="card-head"><div><h3>辅助用户行为指标</h3><div class="desc">播放 / 收银台 / 付费的频次与深度指标，以及 ARPU、退订率、订阅占比，辅助解释核心路径的转化率差异；当前无真实数据。</div></div></div>
+      <div class="funnel aux-grid" id="auxMetrics"></div>
     </div>
   </section>
 
@@ -369,6 +371,7 @@
           <li><b>服务费</b>：USD，代投服务费 5%–15%（待合同确认）。</li>
           <li><b>在投媒体 / 在投代投</b>：个 / 家，有真实消耗的媒体 / 代投主体数。</li>
           <li><b>ARPU</b>：收入 / 注册用户；当前为骨架口径，待链路接通后确认。</li>
+          <li><b>退订率</b>：退订数 / 订阅数；<b>订阅占比</b>：订阅用户 / 注册用户；当前为骨架口径，待链路接通后确认。</li>
         </ul>
       </details>
       <details open><summary>归因与回传对账</summary>
@@ -550,7 +553,7 @@
     renderSteps("#auxMetrics",[
       ["播放时长","12.4 分","人均待算"],["播放集数","14.6 集","人均待算"],
       ["收银台拉起次数","3,402 次","累计待算"],["付费次数","1,130 次","累计待算"],["件均","$8.69","付费平均价格待算"],
-      ["ARPU","$4.21","收入/注册用户待算"]
+      ["ARPU","$4.21","收入/注册用户待算"],["退订率","2.8%","退订/订阅待算"],["订阅占比","31.5%","订阅/注册待算"]
     ],"aux");
   }
 
